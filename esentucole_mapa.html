@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Estrategia ESENTUCOLE — Mapa interactivo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --purple:#5B2A86;
+    --purple-dark:#3D1B5C;
+    --purple-light:#EFE7F6;
+    --green:#00A651;
+    --green-dark:#00723A;
+    --gray:#6B6B6B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    background:#F7F4FA; color:#2b2b2b;
+  }
+  header{
+    background: linear-gradient(120deg, var(--purple), var(--purple-dark));
+    color:white; padding:18px 24px 16px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+  header h1{ margin:0; font-size:22px; }
+  header p{ margin:2px 0 0; font-size:13px; color:#E8DCF2; }
+  .stripe{ height:5px; background: var(--green); }
+  .layout{ display:flex; height: calc(100vh - 92px); min-height:520px; }
+  #sidebar{
+    width: 300px; min-width:260px; background:white; border-right:1px solid #e6dcf0;
+    overflow-y:auto; padding:14px;
+  }
+  #sidebar h2{ font-size:14px; color:var(--purple-dark); margin:4px 0 10px; text-transform:uppercase; letter-spacing:.03em; }
+  .dept-btn{
+    display:block; width:100%; text-align:left; padding:10px 12px; margin-bottom:8px;
+    border:1.5px solid var(--purple-light); background:var(--purple-light); color:var(--purple-dark);
+    border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:600; transition:.15s;
+  }
+  .dept-btn small{ display:block; font-weight:400; color:var(--gray); font-size:11.5px; margin-top:2px;}
+  .dept-btn:hover{ background:var(--purple); color:white; }
+  .dept-btn:hover small{ color:#e8dcf2; }
+  .dept-btn.active{ background:var(--purple); color:white; border-color:var(--purple-dark); }
+  .dept-btn.active small{ color:#e8dcf2; }
+  #totals{
+    margin-top:14px; padding:12px; background:#F1FBF5; border:1px solid #cdeedb; border-radius:8px;
+    font-size:12.5px; color:var(--green-dark);
+  }
+  #totals b{ font-size:20px; display:block; color:var(--green-dark);}
+  #map{ flex:1; }
+  .legend{
+    background:white; padding:8px 10px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.2);
+    font-size:12px; color:#333;
+  }
+  .legend div{ display:flex; align-items:center; gap:6px; margin:3px 0;}
+  .dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .popup-title{ font-weight:700; color:var(--purple-dark); font-size:14px; }
+  .popup-row{ font-size:12.5px; margin-top:3px; }
+  .popup-row b{ color:var(--green-dark); }
+  #search{
+    width:100%; padding:8px 10px; margin-bottom:10px; border-radius:6px; border:1px solid #d9cbe8;
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Estrategia ESENTUCOLE</h1>
+    <p>Mapa interactivo de municipios · Ministerio de Educación Nacional</p>
+  </div>
+  <div style="font-size:12.5px; color:#E8DCF2;">Atlántico · Boyacá · Cundinamarca · Santander · Risaralda · Caldas · San Andrés y Providencia</div>
+</header>
+<div class="stripe"></div>
+
+<div class="layout">
+  <div id="sidebar">
+    <input id="search" type="text" placeholder="Buscar municipio...">
+    <h2>Departamentos</h2>
+    <div id="dept-list"></div>
+    <div id="totals"></div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script>
+const DATA = {
+ "Atlántico": [["Baranoa",1,-74.9218267829,10.7937104612],["Barranquilla",63,-74.826452141,10.980133002],["Campo de la Cruz",1,-74.8752323103,10.4016630298],["Candelaria",1,-74.8776565293,10.4893246817],["Galapa",1,-74.8871372265,10.8991081512],["Juan de Acosta",1,-75.0755208766,10.8240700066],["Luruaco",1,-75.1599661225,10.6351209267],["Manatí",1,-74.9851999992,10.4537763522],["Polonuevo",1,-74.8540894559,10.7680764944],["Puerto Colombia",1,-74.9082704033,11.0044142089],["Repelón",1,-75.1211187767,10.5064449067],["Sabanagrande",1,-74.7696030526,10.7995609555],["Santo Tomás",2,-74.7948493885,10.7412141226],["Tubará",1,-74.9832212906,10.9085897938]],
+ "Boyacá": [["Betéitiva",2,-72.8486128234,5.92100652812],["Caldas",1,-73.8799047811,5.57486836057],["Cerinza",1,-72.9643102117,5.96179639908],["Guateque",1,-73.4858024243,5.01361973927],["Jericó",1,-72.5858335604,6.14451699929],["Macanal",1,-73.2941137479,4.97964146808],["Miraflores",1,-73.1804723497,5.15150056625],["Moniquirá",1,-73.5592231939,5.8622876508],["Muzo",3,-74.1161280676,5.52495817873],["Oicatá",1,-73.2801278546,5.61093199076],["Otanche",1,-74.1961456474,5.74731195087],["Puerto Boyacá",1,-74.453083035,5.95450975843],["San Eduardo",1,-73.0489038363,5.2361839785],["San José de Pare",1,-73.5434881873,5.99439674369],["Soatá",1,-72.6958588739,6.32313614681],["Socha",2,-72.6813621876,5.95929240721],["Soracá",1,-73.318314241,5.4928207836],["Sotaquirá",1,-73.253797011,5.78522358267],["Tasco",1,-72.7264327707,5.88243294142],["Togüí",1,-73.4861046376,5.91659555388],["Tuta",1,-73.182736944,5.67231151109],["Ventaquemada",1,-73.519359066,5.383886567],["Villa de Leyva",1,-73.5115379732,5.66657716834]],
+ "Cundinamarca": [["Chía",1,-74.036864477,4.86592054841],["Choachí",1,-73.9138120312,4.5825293485],["Funza",1,-74.1976798004,4.7420717963],["Fusagasugá",2,-74.3845193701,4.31816213877],["Gachetá",1,-73.6184896051,4.86665374346],["Girardot",1,-74.8107066779,4.33921213271],["Guaduas",1,-74.6391665133,5.17398782112],["Pacho",1,-74.1641684879,5.16913703746],["Sibaté",1,-74.2564,4.4914],["Soacha",3,-74.2250409816,4.53515770263],["Subachoque",1,-74.1579338652,4.97007093032],["Villeta",1,-74.4877694095,5.01215226185],["Viotá",1,-74.4862994829,4.43625409753],["Zipaquirá",2,-74.0199091738,5.04557775602]],
+ "Santander": [["Aratoca",1,-73.0118265065,6.71600485674],["Barbosa",1,-73.6232297951,5.95539084087],["Barrancabermeja",7,-73.776718505,7.062095762],["Bolívar",1,-74.118578027,6.09442650391],["Bucaramanga",1,-73.1113323289,7.15547525705],["Charta",1,-72.9876978571,7.25887453512],["Cimitarra",2,-74.1693320422,6.41016634936],["El Carmen de Chucurí",4,-73.56430475,6.66497216206],["El Playón",1,-73.1817248533,7.5246104294],["Encino",1,-73.0625958899,6.08008868866],["Florián",1,-73.9516968253,5.80141571434],["Gámbita",2,-73.3188729599,5.92541057489],["Girón",1,-73.2499392351,7.03746362977],["Guavatá",1,-73.7227227975,5.945119723],["Landázuri",1,-73.8191369565,6.33142398837],["Lebrija",1,-73.2908397635,7.20322348838],["Matanza",2,-73.0499517999,7.2976263626],["Ocamonte",1,-73.122478104,6.35579448447],["Oiba",1,-73.2778961651,6.22476540408],["Puente Nacional",1,-73.6787639013,5.83134848421],["Puerto Wilches",5,-73.7850645939,7.58105075039],["Rionegro",1,-73.3456897147,7.47032180908],["Sabana de Torres",3,-73.5669593848,7.40057250416],["San Gil",1,-73.1181969914,6.55089556496],["San Joaquín",1,-72.8967,6.4531],["San Vicente de Chucurí",3,-73.5403063386,6.89472582502],["Santa Bárbara",1,-72.9071347273,6.96506909728],["Socorro",1,-73.2438334921,6.46251275332],["Suaita",1,-73.3659244165,6.11497435019],["Sucre",1,-73.9677588083,5.98773420776],["Suratá",1,-72.9876489667,7.47539372581],["Valle de San José",2,-73.1098373232,6.43468691668],["Villanueva",1,-73.1652275236,6.68685696498],["Zapatoca",1,-73.279045633,6.83510694971]],
+ "Risaralda": [["Apía",1,-75.9535727896,5.13775423158],["Balboa",2,-75.9428677504,4.91785755958],["Belén de Umbría",2,-75.8679999195,5.20036383695],["Dosquebradas",1,-75.6696127592,4.8412098475],["Guática",1,-75.8045448879,5.32058277505],["La Celia",1,-76.0105925309,4.98909267599],["La Virginia",1,-75.8525055334,4.90446443809],["Marsella",4,-75.7529952739,4.94378494722],["Mistrató",3,-75.9600781398,5.41427756357],["Pereira",1,-75.7136143683,4.7813641878],["Pueblo Rico",4,-76.0730185558,5.28686378201],["Quinchía",2,-75.7088783117,5.32390493483]],
+ "Caldas": [["Aguadas",5,-75.4498729211,5.59680962876],["Anserma",4,-75.7529287616,5.20022923353],["Aranzazu",1,-75.4731827262,5.26442503297],["Belalcázar",3,-75.8122831858,4.99415277862],["Chinchiná",4,-75.6669312962,4.98629711881],["Filadelfia",1,-75.588997322,5.28622045845],["La Dorada",8,-74.7095122137,5.54733804476],["La Merced",1,-75.5575495416,5.39334699388],["Manizales",26,-75.5059795502,5.08281067458],["Manzanares",6,-75.1530824091,5.23346648369],["Marmato",1,-75.6028895066,5.49162055611],["Marquetalia",3,-75.0401980643,5.30925453024],["Marulanda",1,-75.282649189,5.23603455492],["Neira",1,-75.5070445391,5.18334539261],["Norcasia",2,-74.8542329608,5.63830869751],["Pácora",2,-75.4821633107,5.50028455442],["Palestina",5,-75.6621879272,5.04954762484],["Pensilvania",7,-75.1659826706,5.4079756339],["Riosucio",5,-75.7544949998,5.44629563724],["Risaralda",2,-75.7589335527,5.11198880992],["Salamina",2,-75.4091842053,5.37013253379],["Samaná",5,-74.9930824099,5.54044478247],["San José",1,-75.8131787538,5.06981472314],["Supía",3,-75.6404240984,5.45258367205],["Victoria",2,-74.8332532777,5.44498310607],["Villamaría",4,-75.4363178446,4.94012711438],["Viterbo",2,-75.8786576019,5.04779501411]],
+ "San Andrés y Providencia": [["Providencia",1,-81.3771617285,13.3537690319],["San Andrés",4,-81.7207006675,12.5456935846]]
+};
+
+const map = L.map('map', {zoomControl:true}).setView([6.2, -74.5], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors', maxZoom: 18
+}).addTo(map);
+
+const PURPLE = "#5B2A86", GREEN = "#00A651";
+
+let allMarkers = {}; // depto -> [ {marker, name} ]
+let deptGroups = {};
+
+function radiusFor(c){ return 6 + Math.sqrt(c) * 3.2; }
+
+Object.keys(DATA).forEach(depto => {
+  const group = L.layerGroup();
+  allMarkers[depto] = [];
+  DATA[depto].forEach(([name, coles, lon, lat]) => {
+    const m = L.circleMarker([lat, lon], {
+      radius: radiusFor(coles),
+      fillColor: PURPLE,
+      color: GREEN,
+      weight: 2,
+      fillOpacity: 0.85
+    });
+    m.bindPopup(`<div class="popup-title">${name}</div>
+      <div class="popup-row">Departamento: <b>${depto}</b></div>
+      <div class="popup-row">Colegios E.M. ESENTUCOLE: <b>${coles}</b></div>`);
+    m.bindTooltip(name, {direction:'top', offset:[0,-6]});
+    m.addTo(group);
+    allMarkers[depto].push({marker:m, name, coles});
+  });
+  deptGroups[depto] = group;
+  group.addTo(map);
+});
+
+// legend
+const legend = L.control({position:'bottomright'});
+legend.onAdd = function(){
+  const div = L.DomUtil.create('div','legend');
+  div.innerHTML = `<div><span class="dot" style="background:${PURPLE}; border:2px solid ${GREEN};"></span> Municipio con estrategia (tamaño = # colegios)</div>`;
+  return div;
+};
+legend.addTo(map);
+
+// sidebar
+const deptList = document.getElementById('dept-list');
+let active = new Set(Object.keys(DATA));
+
+function totalColes(depto){ return DATA[depto].reduce((s,m)=>s+m[1],0); }
+function updateTotals(){
+  let mun = 0, col = 0;
+  active.forEach(d => { mun += DATA[d].length; col += totalColes(d); });
+  document.getElementById('totals').innerHTML =
+    `<b>${col}</b> colegios ESENTUCOLE en <b style="display:inline;font-size:13px;">${mun}</b> municipios (${active.size} depto. seleccionados)`;
+}
+
+function renderButtons(){
+  deptList.innerHTML = '';
+  Object.keys(DATA).forEach(d => {
+    const btn = document.createElement('button');
+    btn.className = 'dept-btn' + (active.has(d) ? ' active' : '');
+    btn.innerHTML = `${d}<small>${DATA[d].length} municipios · ${totalColes(d)} colegios</small>`;
+    btn.onclick = () => {
+      if (active.has(d)) {
+        active.delete(d);
+        map.removeLayer(deptGroups[d]);
+      } else {
+        active.add(d);
+        deptGroups[d].addTo(map);
+      }
+      renderButtons();
+      updateTotals();
+    };
+    btn.ondblclick = () => {
+      const bounds = L.latLngBounds(DATA[d].map(m => [m[3], m[2]]));
+      map.fitBounds(bounds, {padding:[40,40]});
+    };
+    deptList.appendChild(btn);
+  });
+}
+renderButtons();
+updateTotals();
+
+// search
+document.getElementById('search').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) return;
+  for (const d of Object.keys(DATA)) {
+    for (const [name, coles, lon, lat] of DATA[d]) {
+      if (name.toLowerCase().includes(q)) {
+        if (!active.has(d)) { active.add(d); deptGroups[d].addTo(map); renderButtons(); updateTotals(); }
+        map.setView([lat, lon], 11);
+        const found = allMarkers[d].find(x => x.name === name);
+        if (found) found.marker.openPopup();
+        return;
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
